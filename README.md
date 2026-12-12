@@ -8,7 +8,7 @@ My daily learning record in robotics, AI and engineering: notes, exercises and s
 |---|---|
 | `ros2/` | ROS 2 |
 | `python/` | Python |
-| `ai/` | AI |
+| `ai/` | AI: `nlp/` (NLP), `ml/` (machine learning) |
 | `cad/` | SolidWorks / CAD |
 
 ## Log
