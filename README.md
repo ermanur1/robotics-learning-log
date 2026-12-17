@@ -15,3 +15,4 @@ My daily learning record in robotics, AI and engineering: notes, exercises and s
 
 | Date | Topic | Entry |
 |---|---|---|
+| 2026-12-17 | NLP | [Amharic NLP tools: rule-based to transformers](ai/nlp/NLP_Amharic_Tools.ipynb) |
