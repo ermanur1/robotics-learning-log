@@ -1,0 +1,4 @@
+# Trained models are too large for GitHub (1.1 GB each); they are rebuilt by step 7
+models/
+__pycache__/
+.ipynb_checkpoints/

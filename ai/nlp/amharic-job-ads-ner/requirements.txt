@@ -1,0 +1,8 @@
+pandas
+amseg
+pytesseract
+pdf2image
+seqeval
+datasets
+transformers
+torch

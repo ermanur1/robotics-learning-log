@@ -25,3 +25,4 @@ My daily learning record in robotics, AI and engineering: notes, exercises and s
 | 2026-12-19 | ROS 2 | [Parameters, topics vs services vs actions, launch files](ros2/04-parameters-and-launch-files.md) |
 | 2026-12-19 | ROS 2 | [Errors and fixes so far](ros2/errors-and-fixes.md) |
 | 2026-12-19 | ROS 2 | [Progress: Phases 0–2 done, next is Phase 3](ros2/progress.md) |
+| 2026-12-22 | NLP | [Amharic Job Ads NER: rules, AfroXLMR and a hybrid (Assignment 2)](ai/nlp/amharic-job-ads-ner/) |

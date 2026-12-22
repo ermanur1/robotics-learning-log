@@ -1,0 +1,329 @@
+% =====================================================================
+%  Amharic Job Ads NER  --  ArIn7017 Assignment 2, Project 3
+%  Compile with XeLaTeX (Overleaf: Menu -> Compiler -> XeLaTeX),
+%  because the Amharic text needs a Unicode font.
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage{fontspec}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+% ---- Amharic font: FreeSerif has Ethiopic letters and ships with TeX Live
+\IfFontExistsTF{FreeSerif}
+  {\newfontfamily\amfont{FreeSerif}[Scale=MatchLowercase]}
+  {\newfontfamily\amfont{FreeSerif.otf}[Scale=MatchLowercase]}
+\newcommand{\am}[1]{{\amfont #1}}
+
+% ---- Cover page details (edit these) --------------------------------
+\newcommand{\reportTitle}{Amharic Job Ads NER: Extracting Job Titles, Companies and Locations from Telegram Job Channels}
+\newcommand{\studentName}{Ermias Nursefa}
+\newcommand{\studentID}{GSR 0053/19}
+\newcommand{\instructor}{Dr.\ Girma}
+\newcommand{\repoURL}{https://github.com/ermanur1/robotics-learning-log/tree/main/ai/nlp/amharic-job-ads-ner}
+\newcommand{\subDate}{22 December 2026}
+
+\begin{document}
+
+% =====================================================================
+%  COVER PAGE
+% =====================================================================
+\onecolumn
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.3cm}
+\adjincludegraphics[trim={{.07\width} {.22\height} {.08\width} {.22\height}},clip,width=0.95\textwidth]{aastu_logo.jpg}\\[0.8cm]
+{\large Addis Ababa Science and Technology University (AASTU)}\\[2pt]
+{\large Artificial Intelligence and Robotics Center of Excellence}\\[1.4cm]
+
+{\large ArIn7017: Natural Language Processing}\\[4pt]
+{\large Assignment 2 --- Practical NLP System (Capstone Project)}\\[4pt]
+{\large Project 3: Extracting Job Postings from Local-Language Telegram Channels}\\[1.8cm]
+
+{\LARGE\bfseries \reportTitle}\\[2cm]
+
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{>{\bfseries}r l}
+Student            & \studentName\\
+Student ID         & \studentID\\
+Instructor         & \instructor\\
+Submission date    & \subDate\\
+Language           & Amharic (\am{አማርኛ})\\
+Data source type   & Self-collected (Telegram channel exports, shared by the channel owners)\\
+GitHub repository  & \url{\repoURL}\\
+\end{tabular}
+\vfill
+\end{center}
+\clearpage
+\twocolumn
+\setcounter{page}{1}
+
+% =====================================================================
+%  PAPER
+% =====================================================================
+\title{\reportTitle}
+\author{\IEEEauthorblockN{\studentName}
+\IEEEauthorblockA{MSc in Artificial Intelligence, Addis Ababa Science and Technology University\\
+ArIn7017 Natural Language Processing --- Instructor: \instructor}}
+\maketitle
+
+\begin{abstract}
+Ethiopian job seekers follow dozens of Amharic Telegram channels, where every channel writes ads in its own format. We build a named entity recognizer that extracts \textsc{job\_title}, \textsc{company} and \textsc{location} from these ads. From 14,723 posts shared by seven channel owners we obtain 10,610 clean ads, pre-label 1,200 with rules and correct 363 by hand in Label Studio. We compare hand-written rules, a fine-tuned AfroXLMR model and a hybrid of both. The hybrid reaches an entity-level F1 of 0.791 on 91 hand-checked test ads and finds 85\% of all entities, against 69\% for the rules. An ethical audit shows no personal data left in the corpus, a large gap between structured and free-text channels, and that the rules fail outside Addis Ababa (F1 0.46) where the model does not (0.77).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Amharic, named entity recognition, low-resource NLP, AfroXLMR, job advertisements, ethical audit
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------
+\section{Introduction}
+Telegram is the main job board in Ethiopia. Channels such as Afriwork post thousands of vacancies a year, almost all in Amharic, and a job seeker has to scroll through all of them by hand. An aggregator that could search by job, employer or town needs these three fields as structured data, but the ads are free text: some channels use fixed fields (\am{የሥራ መደብ}: ``position'', \am{የሥራ ቦታ}: ``work place''), others write a paragraph, and one post can hold several positions. Public Amharic NER data such as MasakhaNER~\cite{adelani2021} covers news text with person, organization, location and date labels; we know of no labeled data for Amharic job ads.
+
+\textbf{Task.} Named entity recognition (NER) with three labels, \textsc{job\_title}, \textsc{company} and \textsc{location}, in the BIO scheme~\cite{ramshaw1995}. \textbf{Language.} Amharic, a morphologically rich Semitic language written in Ge'ez script, with prefixes and suffixes attached to words (\am{በአዳማ}, ``in Adama'') and several spellings of the same sound.
+
+\textbf{Objectives.} (1) Build a self-collected, privacy-safe Amharic job-ads corpus; (2) label it efficiently by correcting rule guesses instead of labeling from scratch; (3) compare rules, a fine-tuned transformer and a hybrid with entity-level F1; and (4) audit the system for privacy leaks and bias across channels, regions and gender.
+
+% ---------------------------------------------------------------------
+\section{Data Source and Collection}
+\textbf{Type: self-collected.} The data is 14,723 posts from seven public Amharic job channels on Telegram (Table~\ref{tab:channels}). The posts were \emph{not} scraped: each channel owner exported their channel's history and shared it with us, with permission, for this course project (exports received in December 2026). The posts date from 2018 to 2026.
+
+\textbf{Consent.} The owners agreed to the use and publication of their exports. The data is in the project repository; phone numbers, e-mails, links, handles and personal names are masked before any processing (Section~\ref{sec:audit}).
+
+\begin{table}[t]
+\centering
+\caption{Source channels (self-collected, shared by the owners)}
+\label{tab:channels}
+\begin{tabular}{lrr}
+\toprule
+Channel & Posts & Period\\
+\midrule
+afriworkamharic      & 9,772 & 2022--2026\\
+Ethiojob1vacancy     & 3,094 & 2021--2026\\
+Ethiojobs2000        & 1,256 & 2018--2026\\
+HalalDigitalNetwork  &   311 & 2022--2026\\
+Ethiojobshubs        &   252 & 2024--2026\\
+ethiopagejobs        &    24 & 2018--2025\\
+vacancynew           &    14 & 2019--2022\\
+\midrule
+\textbf{Total}       & \textbf{14,723} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Sample counts.} After cleaning, 10,610 unique ads remain (11,401 rows once multi-position ads are split, 11,562 chunks after tokenization). We drew 1,200 ads for labeling, 600 from Afriwork and 600 from the other channels, so that the free-text channels are not drowned out. Table~\ref{tab:split} shows how they were used.
+
+\begin{table}[t]
+\centering
+\caption{Labeled data and split (entities: job / company / location)}
+\label{tab:split}
+\begin{tabular}{lrl}
+\toprule
+Set & Ads & Entities (J / C / L)\\
+\midrule
+Test (gold)            &  91 & 109 / 64 / 170\\
+Validation (gold)      &  44 &  51 / 35 / 63\\
+Train (gold)           & 228 & 302 / 127 / 284\\
+Train (silver)         & 773 & 626 / 328 / 805\\
+\midrule
+Skipped (not a job ad) &  58 & --\\
+Near-copies of test/val &  6 & -- (removed)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Methodology}
+The whole pipeline runs in one Colab notebook (steps 2--8); each step is also saved as a script in the repository.
+
+\subsection{Preprocessing}
+\textbf{Cleaning (step 2).} We cut channel footers, promotions and channel names; mask phone numbers, e-mails, links, @handles and personal names after titles (\am{አቶ}, \am{ወ/ሮ}, \am{ዶ/ር}) as \texttt{[PHONE]}, \texttt{[EMAIL]}, \texttt{[LINK]}, \texttt{[HANDLE]} and \texttt{[NAME]}; drop posts that are too short, not Amharic, exam lists, news or not job ads; remove duplicates by fingerprint; and split ads that list several positions, keeping a group id so that the parts of one ad stay in the same split.
+
+\textbf{Amharic processing (step 3).} We use the amseg toolkit~\cite{yimam2021} evaluated in Assignment~1: its normalizer unifies spelling variants (e.g.\ \am{ሀ/ሐ/ኀ}~$\rightarrow$~\am{ሃ}, \am{ሠ}~$\rightarrow$~\am{ሰ}) and its tokenizer splits words and Ethiopic punctuation. Both are applied line by line, because the normalizer joins lines and the line breaks carry the ad's fields. We also unify \texttt{::} and \am{፡፡} to \am{።}, separate brackets and commas, and cut ads longer than 250 tokens into chunks.
+
+\subsection{Labeling}
+\textbf{Pre-filling (step 4).} Rules guess the entities first: field patterns (``\am{የሥራ መደብ}:'', ``\am{የሥራ ቦታ}:''), company endings (\am{ኃ/የተ/የግ/ማህበር}, PLC), a gazetteer of Ethiopian places, and lists of titles and companies that occur three or more times in the corpus. The 1,200 ads were imported into Label Studio~\cite{labelstudio} with these guesses as predictions, and one annotator checked and corrected 363 of them following a written guide (Appendix, Fig.~\ref{fig:labeling}). These are the \emph{gold} labels. The other 773 keep the unchecked rule guesses as \emph{silver} labels.
+
+\textbf{Split (step 5).} Labels are propagated to every repeat of the same span in an ad and converted to BIO tags. Near-duplicate ads (5-word shingle Jaccard $\geq 0.8$) are grouped so that no copy of a test ad is used for training. Test and validation use gold labels only.
+
+\subsection{Systems}
+\textbf{Rules v1 (baseline, step 6)}: the pre-filling rules above. \textbf{Rules v2} adds one pattern: the name after ``\am{ድርጅታችን}'' (``our organization'').
+
+\textbf{AfroXLMR (step 7).} We fine-tune \texttt{Davlan/afro-xlmr-base}~\cite{alabi2022}, an XLM-R model~\cite{conneau2020} adapted to 17 African languages including Amharic, with a token-classification head (Hugging Face Transformers~\cite{wolf2020}). Only the first sub-word of each word carries a label. Settings: maximum length 512, batch size 8, learning rate $3\times10^{-5}$, 10\% linear warm-up, mixed precision on a Colab T4 GPU, model selection by validation F1. We train two versions: on the 228 gold ads (12 epochs) and on gold plus silver (6 epochs).
+
+\textbf{Hybrid (step 8).} The rules are precise but miss entities. The hybrid keeps every rule entity and adds the model's entities wherever the rules found nothing.
+
+\textbf{Evaluation.} Entity-level precision, recall and F1 with seqeval~\cite{seqeval}: an entity counts only if both its span and its label are exact.
+
+% ---------------------------------------------------------------------
+\section{Evaluation Results}
+
+\begin{table*}[t]
+\centering
+\caption{Entity-level results on the 91 gold test ads (seqeval). Best value in each column in bold.}
+\label{tab:results}
+\begin{tabular}{lcccccc}
+\toprule
+System & F1 & Precision & Recall & \textsc{job\_title} & \textsc{company} & \textsc{location}\\
+\midrule
+\textbf{Hybrid (rules v1 + AfroXLMR gold)} & \textbf{0.791} & 0.739 & \textbf{0.851} & 0.828 & \textbf{0.620} & \textbf{0.835}\\
+Rules v1 (baseline)                         & 0.775 & \textbf{0.887} & 0.688 & \textbf{0.835} & 0.596 & 0.804\\
+Rules v2 (+ name after \am{ድርጅታችን})          & 0.770 & 0.874 & 0.688 & \textbf{0.835} & 0.576 & 0.804\\
+AfroXLMR, gold labels only                  & 0.712 & 0.686 & 0.741 & 0.784 & 0.450 & 0.754\\
+AfroXLMR, gold + silver labels              & 0.692 & 0.687 & 0.697 & 0.798 & 0.288 & 0.772\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:results} and Fig.~\ref{fig:f1label} show the results.
+
+\textbf{The hybrid is best overall} (F1 0.791) and has by far the highest recall: it finds 85\% of the entities, against 69\% for the rules alone. It pays for this with precision (0.74 vs.\ 0.89), because some of the model's extra spans are wrong or cut at the wrong place. With 91 test ads, the 0.016 gap in F1 to the rules is small; the gain in recall is clear.
+
+\textbf{The rules are a strong baseline} on this domain because many ads, especially Afriwork's, use fixed fields. Rules v2 did not help: the name after \am{ድርጅታችን} is often a description (``\am{ድርጅታችን ባለው ክፍት የሥራ ቦታ}\ldots'', ``our organization, for the vacancy it has\ldots'') rather than a name.
+
+\textbf{The model alone is weaker} (0.712), mainly on \textsc{company} (0.45): it saw only 127 gold company examples. Adding 773 silver ads raised \textsc{job\_title} and \textsc{location} but lowered F1 to 0.692, because \textsc{company} fell to 0.29: the silver labels repeat the rules' own mistakes. Fig.~\ref{fig:curve} shows validation F1 reaching 0.62 at epoch 9 for gold and 0.65 at epoch 3 for gold plus silver.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{f1_by_label.png}
+\caption{F1 per entity type for each system.}
+\label{fig:f1label}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{training_curve.png}
+\caption{Validation F1 per epoch for the two AfroXLMR runs.}
+\label{fig:curve}
+\end{figure}
+
+\textbf{Error analysis.} \textsc{company} is the hardest label for every system (best 0.62): names often appear inside a sentence rather than in a field, and many ads name no company at all. Typical errors are (1) prefixes kept on entities (\am{በአዳማ} vs.\ \am{አዳማ}), which makes span boundaries disagree; (2) generic words taken as titles (\am{ደረጃ}, ``grade''); and (3) office words taken as places (\am{ጽ/ቤት}, ``office'').
+
+% ---------------------------------------------------------------------
+\section{Ethical Audit Findings}\label{sec:audit}
+
+\subsection{Privacy}
+Job ads contain recruiters' phone numbers, e-mails, Telegram handles and sometimes names. All of these are masked in step 2, before labeling or training. A check in step 8 scans every training, validation and test file and the model outputs and finds \textbf{zero} remaining phone numbers or e-mail addresses. The masked tags remain visible in the text (e.g.\ 40 \texttt{[PHONE]} tags in the test set), so the model learns that a number appears there without ever seeing it. Company names are kept, since they are public employers and are what the task extracts. The masked files are the ones used for labeling, training and evaluation.
+
+\subsection{Bias}
+We compare F1 on test subgroups by channel, by region (from the gold \textsc{location}) and by the gender requested in the ad (\am{ጾታ} line). Table~\ref{tab:bias} and Fig.~\ref{fig:region} show the results.
+
+\begin{table}[t]
+\centering
+\caption{F1 per test subgroup}
+\label{tab:bias}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrccc}
+\toprule
+Group & Ads & Hybrid & Rules v1 & Model\\
+\midrule
+Afriwork          & 56 & 0.874 & 0.910 & 0.838\\
+Other channels    & 35 & 0.718 & 0.625 & 0.599\\
+\midrule
+Addis Ababa       & 64 & 0.817 & 0.894 & 0.702\\
+Outside Addis     & 11 & 0.783 & \textbf{0.463} & 0.773\\
+No place named    & 16 & 0.673 & 0.451 & 0.681\\
+\midrule
+Women only        & 21 & 0.877 & 0.905 & 0.759\\
+Men only          &  7 & 0.955 & 0.850 & 0.930\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{bias_region.png}
+\caption{F1 by region: the rules fail outside Addis Ababa.}
+\label{fig:region}
+\end{figure}
+
+\textbf{Channel.} Every system is weaker on the free-text channels than on Afriwork's fixed format (hybrid 0.72 vs.\ 0.87). Small employers who post in free text would be found less often.
+
+\textbf{Region.} The rules score 0.89 for Addis Ababa but only 0.46 outside it, because their gazetteer and patterns come mostly from Addis ads. An aggregator built on rules alone would systematically hide regional jobs. The model and the hybrid are far more even (0.77 and 0.78).
+
+\textbf{Gender.} We see no gap against women-only ads; the men-only group (7 ads) is too small to judge.
+
+\subsection{Risks and mitigation}
+\begin{itemize}
+\item \emph{Missed jobs for some groups} (regional, free-text). Mitigation: use the hybrid, not rules alone; grow the place gazetteer; label more non-Afriwork and regional ads.
+\item \emph{Leaking recruiters' contacts.} Mitigation: masking before processing and an automatic leak check.
+\item \emph{Misuse of the data.} Mitigation: publish only with the owners' consent, and only after masking.
+\item \emph{Discriminatory ads.} Some ads restrict gender or age; the system extracts but does not judge them. A deployed aggregator should flag such restrictions rather than amplify them.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Conclusion}
+We built a self-collected Amharic job-ads corpus from seven Telegram channels with the owners' consent, labeled it by correcting rule guesses, and showed that a hybrid of rules and a fine-tuned AfroXLMR model extracts job titles, companies and locations with F1 0.791 and 85\% recall. The audit found no personal data left and showed that rules alone are biased against ads from outside Addis Ababa, which the model corrects.
+
+\textbf{Limitations.} The test set is small (91 ads); one annotator labeled all gold data, so no inter-annotator agreement was measured; prefixes stay on entities; and amseg's normalizer also merges some letters (\am{ዲ}~$\rightarrow$~\am{ድ}).
+
+\textbf{Future work.} A second annotator and agreement score; morphological segmentation with HornMorpho~\cite{gasser2011} to strip prefixes; more gold labels for \textsc{company}; a larger multilingual model; and more sources (job websites and newspapers) for a deployable aggregator.
+
+% ---------------------------------------------------------------------
+\begin{thebibliography}{99}
+
+\bibitem{ramshaw1995}
+L.~A. Ramshaw and M.~P. Marcus, ``Text chunking using transformation-based learning,'' in \emph{Proc. 3rd Workshop on Very Large Corpora}, 1995, pp.~82--94.
+
+\bibitem{yimam2021}
+S.~M. Yimam, A.~A. Ayele, G.~Venkatesh, I.~Gashaw, and C.~Biemann, ``Introducing various semantic models for Amharic: Experimentation and evaluation with multiple tasks and datasets,'' \emph{Future Internet}, vol.~13, no.~11, p.~275, 2021.
+
+\bibitem{labelstudio}
+M.~Tkachenko, M.~Malyuk, A.~Holmanyuk, and N.~Liubimov, ``Label Studio: Data labeling software,'' 2020--2025. [Online]. Available: \url{https://github.com/HumanSignal/label-studio}
+
+\bibitem{alabi2022}
+J.~O. Alabi, D.~I. Adelani, M.~Mosbach, and D.~Klakow, ``Adapting pre-trained language models to African languages via multilingual adaptive fine-tuning,'' in \emph{Proc. COLING}, 2022, pp.~4336--4349.
+
+\bibitem{conneau2020}
+A.~Conneau \emph{et al.}, ``Unsupervised cross-lingual representation learning at scale,'' in \emph{Proc. ACL}, 2020, pp.~8440--8451.
+
+\bibitem{wolf2020}
+T.~Wolf \emph{et al.}, ``Transformers: State-of-the-art natural language processing,'' in \emph{Proc. EMNLP: System Demonstrations}, 2020, pp.~38--45.
+
+\bibitem{seqeval}
+H.~Nakayama, ``seqeval: A Python framework for sequence labeling evaluation,'' 2018. [Online]. Available: \url{https://github.com/chakki-works/seqeval}
+
+\bibitem{adelani2021}
+D.~I. Adelani \emph{et al.}, ``MasakhaNER: Named entity recognition for African languages,'' \emph{Trans. Assoc. Comput. Linguistics}, vol.~9, pp.~1116--1131, 2021.
+
+\bibitem{gasser2011}
+M.~Gasser, ``HornMorpho: A system for morphological processing of Amharic, Oromo, and Tigrinya,'' in \emph{Proc. Conf. Human Language Technology for Development}, Alexandria, Egypt, 2011, pp.~94--99.
+
+\end{thebibliography}
+
+% =====================================================================
+%  APPENDIX  (non-floating, so every image stays where it is written)
+% =====================================================================
+\clearpage
+\onecolumn
+\begin{center}
+{\large\bfseries Appendix: Labeling and Extended Results}\\[10pt]
+
+\includegraphics[width=0.72\textwidth]{labeling_rule_errors.png}\\[2pt]
+{\footnotesize (a) Rule mistakes corrected by hand: stray commas in a title, ``\am{ድርጅት ጽ/ቤት}'' marked as a location, ``\am{ደረጃ}'' marked as a title.}\\[8pt]
+
+\includegraphics[width=0.72\textwidth]{labeling_multi_position.png}\\[2pt]
+{\footnotesize (b) An ad with five positions: all titles and the company were found.}\\[8pt]
+
+\includegraphics[width=0.72\textwidth]{labeling_missed_company.png}\\[2pt]
+{\footnotesize (c) A company the rules missed (``\am{ኢ. ግራት ቴክኖሎጅ}'', in the description), added by hand.}\\[6pt]
+
+\refstepcounter{figure}\label{fig:labeling}
+{\footnotesize Fig.~\thefigure.\ \ Correcting the pre-filled rule guesses in Label Studio.}
+\end{center}
+
+\clearpage
+\begin{center}
+\includegraphics[width=0.49\textwidth]{precision_recall.png}\hfill
+\includegraphics[width=0.49\textwidth]{bias_channel.png}\\[6pt]
+\refstepcounter{figure}\label{fig:extra}
+{\footnotesize Fig.~\thefigure.\ \ Left: precision and recall of each system. Right: F1 by channel (Afriwork vs.\ the other channels).}
+\end{center}
+
+\end{document}

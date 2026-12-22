@@ -1,0 +1,8 @@
+<View>
+  <Labels name="label" toName="text">
+    <Label value="JOB_TITLE" background="#4C9AFF"/>
+    <Label value="COMPANY" background="#FFAB00"/>
+    <Label value="LOCATION" background="#36B37E"/>
+  </Labels>
+  <Text name="text" value="$text" granularity="word"/>
+</View>

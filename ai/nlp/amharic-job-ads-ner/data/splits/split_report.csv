@@ -1,0 +1,7 @@
+split,ads,afriwork_share,JOB_TITLE,COMPANY,LOCATION
+dropped (copy of a test/val ad),6,0.5,7,2,9
+dropped (not a job ad),58,0.03,0,0,0
+test,91,0.62,109,64,170
+train_gold,228,0.59,302,127,284
+train_silver,773,0.49,626,328,805
+val,44,0.57,51,35,63
