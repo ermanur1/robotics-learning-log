@@ -1,0 +1,4 @@
+# Saved models and app history are written to Google Drive, not kept here
+*.pkl
+prediction_history.csv
+.ipynb_checkpoints/

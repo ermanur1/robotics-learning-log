@@ -1,0 +1,5 @@
+Model,Threshold,Accuracy,Precision,Recall,F1
+Gradient Boosting,0.379,0.7254,0.6910,0.8051,0.7437
+Random Forest,0.386,0.7210,0.6830,0.8137,0.7426
+Logistic Regression,0.397,0.7157,0.6779,0.8104,0.7382
+Neural Network,0.390,0.7163,0.6760,0.8194,0.7408

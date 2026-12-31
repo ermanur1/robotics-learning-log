@@ -1,0 +1,5 @@
+Model,CV AUC,CV AUC std,Time (s),Best params
+Gradient Boosting,0.7996,0.0046,32,"max_iter=400, max_depth=3, learning_rate=0.1"
+Neural Network,0.7987,0.0048,83,"hidden_layer_sizes=(64, 32), alpha=0.01, learning_rate_init=0.01"
+Random Forest,0.7986,0.0048,121,"n_estimators=200, max_depth=10, min_samples_leaf=20"
+Logistic Regression,0.7903,0.0046,7,C=1
